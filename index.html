@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no"
+    />
+    <title>Djuzzle</title>
+    <link rel="stylesheet" href="src/main.css" />
+  </head>
+  <body>
+    <!-- ── Menu ── -->
+    <div id="menu-screen" class="screen active">
+      <h1 class="title">Djuzzle</h1>
+      <p class="subtitle">Trace a path through every tile</p>
+
+      <div class="menu-section">
+        <button id="btn-daily" class="btn btn-primary">Daily Puzzle</button>
+      </div>
+
+      <div class="menu-section">
+        <p class="section-label">Random</p>
+        <div class="btn-row">
+          <button id="btn-easy" class="btn btn-random">Easy</button>
+          <button id="btn-tricky" class="btn btn-random">Tricky</button>
+          <button id="btn-expert" class="btn btn-random">Expert</button>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <button id="btn-survival" class="btn btn-survival">
+          ⏱ Survival (1 min)
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Level select ── -->
+    <div id="level-screen" class="screen">
+      <h2 class="screen-title">Daily Puzzles</h2>
+      <div id="level-list" class="level-list"></div>
+      <button id="btn-back-menu" class="btn btn-link">← Back</button>
+    </div>
+
+    <!-- ── Game ── -->
+    <div id="game-screen" class="screen">
+      <div class="game-header">
+        <button id="btn-back" class="btn btn-icon">←</button>
+        <span id="game-label" class="game-label"></span>
+        <span id="timer" class="timer"></span>
+        <span id="progress" class="progress-text"></span>
+      </div>
+      <div id="canvas-wrap" class="canvas-wrap">
+        <canvas id="game-canvas"></canvas>
+      </div>
+      <div class="game-footer">
+        <button id="btn-undo" class="btn btn-sm">Undo (Z)</button>
+        <button id="btn-reset" class="btn btn-sm">Reset (R)</button>
+      </div>
+    </div>
+
+    <!-- ── Win overlay ── -->
+    <div id="win-overlay" class="overlay hidden">
+      <div class="overlay-card">
+        <h2 class="win-title">🎉 Solved!</h2>
+        <p id="win-time" class="win-detail"></p>
+        <button id="btn-copy-time" class="btn btn-sm">Copy Time</button>
+        <button id="btn-next" class="btn btn-primary">Next Level</button>
+        <button id="btn-win-menu" class="btn btn-link">Menu</button>
+      </div>
+    </div>
+
+    <!-- ── Survival game over overlay ── -->
+    <div id="survival-over" class="overlay hidden">
+      <div class="overlay-card">
+        <h2 class="win-title">⏱ Time's Up!</h2>
+        <p id="survival-score-text" class="win-detail"></p>
+        <button id="btn-copy-score" class="btn btn-sm">Copy Score</button>
+        <button id="btn-survival-menu" class="btn btn-primary">Menu</button>
+      </div>
+    </div>
+
+    <script type="module" src="src/main.ts"></script>
+  </body>
+</html>

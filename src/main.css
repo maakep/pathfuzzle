@@ -1,0 +1,230 @@
+/* ─── Reset ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #0f0f1a;
+  color: #e0e0e0;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* ─── Screens ─── */
+.screen {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 1.5rem;
+}
+.screen.active { display: flex; }
+
+/* ─── Menu ─── */
+.title {
+  font-size: 2.6rem;
+  font-weight: 900;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, #06D6A0, #118AB2);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.subtitle {
+  font-size: 0.95rem;
+  color: #888;
+  margin-bottom: 2rem;
+}
+.menu-section { margin-bottom: 1rem; text-align: center; }
+.section-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #666;
+  margin-bottom: 0.4rem;
+}
+
+/* ─── Buttons ─── */
+.btn {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.btn:active { transform: scale(0.96); }
+
+.btn-primary {
+  background: linear-gradient(135deg, #06D6A0, #118AB2);
+  color: #fff;
+  font-size: 1.1rem;
+  padding: 0.8rem 2.2rem;
+}
+.btn-random {
+  background: #1e1e30;
+  color: #ccc;
+  border: 1px solid #333;
+  font-size: 0.95rem;
+  padding: 0.55rem 1.2rem;
+}
+.btn-random:hover { background: #2a2a42; }
+
+.btn-survival {
+  background: linear-gradient(135deg, #EF476F, #FFD166);
+  color: #fff;
+  font-size: 1.05rem;
+  padding: 0.75rem 2rem;
+}
+
+.btn-row {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+.btn-link {
+  background: transparent;
+  color: #888;
+  font-size: 0.9rem;
+  padding: 0.5rem;
+}
+.btn-link:hover { color: #aaa; }
+.btn-icon {
+  background: transparent;
+  color: #ccc;
+  font-size: 1.3rem;
+  padding: 0.3rem 0.6rem;
+}
+.btn-sm {
+  background: #1e1e30;
+  color: #ccc;
+  border: 1px solid #333;
+  font-size: 0.8rem;
+  padding: 0.4rem 0.9rem;
+}
+.btn-sm:hover { background: #2a2a42; }
+
+/* ─── Level select ─── */
+.screen-title {
+  font-size: 1.4rem;
+  margin-bottom: 1rem;
+}
+.level-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+  max-width: 320px;
+}
+.level-btn {
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  border-radius: 10px;
+  background: #1e1e30;
+  color: #ccc;
+  border: 1px solid #333;
+  cursor: pointer;
+}
+.level-btn:hover { background: #2a2a42; }
+.level-btn.completed {
+  border-color: #06D6A0;
+  color: #06D6A0;
+}
+
+/* ─── Game screen ─── */
+.game-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+}
+.game-label {
+  font-size: 0.85rem;
+  color: #aaa;
+  flex: 1;
+}
+.timer {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: #FFD166;
+  min-width: 2.8rem;
+  text-align: right;
+}
+.timer.survival {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #EF476F;
+}
+.progress-text {
+  font-size: 0.8rem;
+  color: #666;
+  min-width: 3rem;
+  text-align: right;
+}
+.canvas-wrap {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+#game-canvas {
+  display: block;
+  touch-action: none;
+}
+.game-footer {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.4rem;
+  justify-content: center;
+}
+
+/* ─── Overlays ─── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.25s ease-out;
+}
+.overlay.hidden { display: none; }
+.overlay-card {
+  background: #1a1a2e;
+  border: 1px solid #333;
+  border-radius: 16px;
+  padding: 2rem;
+  text-align: center;
+  min-width: 250px;
+}
+.win-title {
+  font-size: 1.6rem;
+  margin-bottom: 0.5rem;
+}
+.win-detail {
+  font-size: 1rem;
+  color: #aaa;
+  margin-bottom: 1rem;
+}
+.overlay-card .btn { margin: 0.3rem; }
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ─── Media queries ─── */
+@media (max-width: 400px) {
+  .title { font-size: 2rem; }
+  .btn-primary { font-size: 1rem; padding: 0.7rem 1.6rem; }
+}

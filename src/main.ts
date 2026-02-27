@@ -52,7 +52,7 @@ let survivalActive = false;
 // Daily completion tracking (per day)
 const completedDaily = new Set<number>(
   JSON.parse(
-    localStorage.getItem(`djuzzle-completed-${todayKey()}`) || "[]",
+    localStorage.getItem(`pathfuzzle-completed-${todayKey()}`) || "[]",
   ) as number[],
 );
 
@@ -64,7 +64,7 @@ function todayKey(): string {
 function saveDailyCompletion(index: number): void {
   completedDaily.add(index);
   localStorage.setItem(
-    `djuzzle-completed-${todayKey()}`,
+    `pathfuzzle-completed-${todayKey()}`,
     JSON.stringify([...completedDaily]),
   );
 }
@@ -520,7 +520,7 @@ $("btn-win-menu").addEventListener("click", () => {
 });
 
 $("btn-copy-time").addEventListener("click", () => {
-  const text = `Djuzzle ${mode === "daily" ? "Daily #" + (currentDailyIndex + 1) : "Random " + RANDOM_LABELS[currentDifficulty]} — ${formatMs(elapsedMs)}`;
+  const text = `Pathfuzzle ${mode === "daily" ? "Daily #" + (currentDailyIndex + 1) : "Random " + RANDOM_LABELS[currentDifficulty]} — ${formatMs(elapsedMs)}`;
   navigator.clipboard.writeText(text).catch(() => {});
   ($("btn-copy-time") as HTMLButtonElement).textContent = "Copied!";
   setTimeout(() => {
@@ -537,7 +537,7 @@ $("btn-survival-menu").addEventListener("click", () => {
 });
 
 $("btn-copy-score").addEventListener("click", () => {
-  const text = `Djuzzle Survival — ${survivalScore} puzzle${survivalScore !== 1 ? "s" : ""} in 60s`;
+  const text = `Pathfuzzle Survival — ${survivalScore} puzzle${survivalScore !== 1 ? "s" : ""} in 60s`;
   navigator.clipboard.writeText(text).catch(() => {});
   ($("btn-copy-score") as HTMLButtonElement).textContent = "Copied!";
   setTimeout(() => {

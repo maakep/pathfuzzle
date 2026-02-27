@@ -1,4 +1,4 @@
-/** Visual theme constants for the Djuzzle renderer. */
+/** Visual theme constants for the Pathfuzzle renderer. */
 export const theme = {
   // Background
   background: "#1B1B3A",

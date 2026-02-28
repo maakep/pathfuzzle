@@ -2,6 +2,7 @@ import {
   generateDaily,
   generateRandom,
   generateSurvival,
+  makeRandomSeed,
   DAILY_CONFIGS,
   RANDOM_LABELS,
   RandomDifficulty,
@@ -33,10 +34,12 @@ type Mode = "daily" | "random" | "survival";
 let mode: Mode = "daily";
 let currentDailyIndex = 0;
 let currentDifficulty: RandomDifficulty = "easy";
+let currentRandomSeed = "";
 let gameState: GameState | null = null;
 let renderer: CanvasRenderer | null = null;
 let hoveredCell: Cell | null = null;
 let isDragging = false;
+let teleportedThisDrag = false;
 
 // Timer state
 let timerStart = 0;
@@ -56,29 +59,115 @@ const completedDaily = new Set<number>(
   ) as number[],
 );
 
+// Daily times tracking (index → ms)
+const dailyTimes: Map<number, number> = new Map(
+  Object.entries(
+    JSON.parse(
+      localStorage.getItem(`pathfuzzle-times-${todayKey()}`) || "{}",
+    ) as Record<string, number>,
+  ).map(([k, v]) => [Number(k), v]),
+);
+
+// Best time trial score for today
+let bestTimeTrialScore: number = Number(
+  localStorage.getItem(`pathfuzzle-timetrial-${todayKey()}`) || "0",
+);
+
 function todayKey(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function saveDailyCompletion(index: number): void {
+function saveDailyCompletion(index: number, ms: number): void {
   completedDaily.add(index);
   localStorage.setItem(
     `pathfuzzle-completed-${todayKey()}`,
     JSON.stringify([...completedDaily]),
   );
+  // Only store the best (fastest) time
+  const prev = dailyTimes.get(index);
+  if (prev === undefined || ms < prev) {
+    dailyTimes.set(index, ms);
+  }
+  localStorage.setItem(
+    `pathfuzzle-times-${todayKey()}`,
+    JSON.stringify(Object.fromEntries(dailyTimes)),
+  );
 }
 
-// ─── Screen management ───────────────────────────────────────────────────
+// ─── Screen management + History ────────────────────────────────────────
 
-function showScreen(screen: HTMLElement): void {
+let suppressPopState = false;
+
+function showScreen(screen: HTMLElement, pushHistory = true): void {
   for (const s of [menuScreen, levelScreen, gameScreen]) {
     s.classList.remove("active");
   }
   screen.classList.add("active");
   winOverlay.classList.add("hidden");
   survivalOverlay.classList.add("hidden");
+
+  if (screen === menuScreen) updateMenuCopyButton();
+
+  if (pushHistory) {
+    let hash = "#menu";
+    if (screen === levelScreen) hash = "#daily";
+    else if (screen === gameScreen) hash = currentHash();
+    pushHash(hash);
+  }
 }
+
+function currentHash(): string {
+  if (mode === "daily") return `#daily/${currentDailyIndex}`;
+  if (mode === "random")
+    return `#random/${currentDifficulty}/${currentRandomSeed}`;
+  if (mode === "survival") return "#timetrial";
+  return "#menu";
+}
+
+function pushHash(hash: string): void {
+  if (location.hash === hash) return;
+  suppressPopState = true;
+  history.pushState(null, "", hash);
+  suppressPopState = false;
+}
+
+function navigateByHash(hash: string): void {
+  if (!hash || hash === "#" || hash === "#menu") {
+    stopTimer();
+    stopSurvivalTimer();
+    cancelAnimationFrame(animFrame);
+    gameState = null;
+    showScreen(menuScreen, false);
+    return;
+  }
+  if (hash === "#daily") {
+    buildLevelSelect();
+    showScreen(levelScreen, false);
+    return;
+  }
+  const dailyMatch = hash.match(/^#daily\/(\d+)$/);
+  if (dailyMatch) {
+    startDaily(parseInt(dailyMatch[1]), false);
+    return;
+  }
+  const randomMatch = hash.match(/^#random\/(easy|tricky|expert)\/(.+)$/);
+  if (randomMatch) {
+    startRandom(randomMatch[1] as RandomDifficulty, randomMatch[2], false);
+    return;
+  }
+  if (hash === "#timetrial") {
+    startSurvival(false);
+    return;
+  }
+  // fallback
+  showScreen(menuScreen, false);
+}
+
+window.addEventListener("popstate", () => {
+  if (suppressPopState) return;
+  navigateByHash(location.hash);
+});
 
 // ─── Level select ───────────────────────────────────────────────────────
 
@@ -122,6 +211,32 @@ function formatMs(ms: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+function buildScoresText(): string {
+  const sections: string[] = [];
+  // Time trial
+  const ttScore = Math.max(bestTimeTrialScore, survivalScore);
+  if (ttScore > 0) {
+    sections.push(
+      `Pathfuzzle Daily Time Trial — ${ttScore} puzzle${ttScore !== 1 ? "s" : ""} in 60s
+      `,
+    );
+  }
+  // Daily challenges
+  if (dailyTimes.size > 0) {
+    const sorted = [...dailyTimes.entries()].sort((a, b) => a[0] - b[0]);
+    for (const [idx, ms] of sorted) {
+      sections.push(`Pathfuzzle Daily #${idx + 1} — ${formatMs(ms)}`);
+    }
+  }
+  return sections.join("\n") + "\n\nhttps://maakep.github.io/pathfuzzle";
+}
+
+function updateMenuCopyButton(): void {
+  const wrap = $("menu-copy-scores");
+  wrap.style.display =
+    dailyTimes.size > 0 || bestTimeTrialScore > 0 ? "" : "none";
+}
+
 // ─── Survival timer ─────────────────────────────────────────────────────
 
 function startSurvivalTimer(): void {
@@ -152,44 +267,57 @@ function updateSurvivalTimerDisplay(): void {
 function endSurvival(): void {
   stopSurvivalTimer();
   survivalActive = false;
+  // Save best time trial score for today
+  if (survivalScore > bestTimeTrialScore) {
+    bestTimeTrialScore = survivalScore;
+    localStorage.setItem(
+      `pathfuzzle-timetrial-${todayKey()}`,
+      String(bestTimeTrialScore),
+    );
+  }
   survivalScoreText.textContent = `You solved ${survivalScore} puzzle${survivalScore !== 1 ? "s" : ""} in 60 seconds!`;
   survivalOverlay.classList.remove("hidden");
 }
 
 // ─── Start game ─────────────────────────────────────────────────────────
 
-function startDaily(index: number): void {
+function startDaily(index: number, push = true): void {
   mode = "daily";
   currentDailyIndex = index;
   const level = generateDaily(index);
   gameLabel.textContent = `Daily #${index + 1}`;
-  startGame(level);
+  startGame(level, push);
   startTimer();
 }
 
-function startRandom(difficulty: RandomDifficulty): void {
+function startRandom(
+  difficulty: RandomDifficulty,
+  seed?: string,
+  push = true,
+): void {
   mode = "random";
   currentDifficulty = difficulty;
-  const level = generateRandom(difficulty);
-  gameLabel.textContent = `Random ${RANDOM_LABELS[difficulty]}`;
-  startGame(level);
+  currentRandomSeed = seed ?? makeRandomSeed();
+  const level = generateRandom(difficulty, currentRandomSeed);
+  gameLabel.textContent = `${RANDOM_LABELS[difficulty]}`;
+  startGame(level, push);
   startTimer();
 }
 
-function startSurvival(): void {
+function startSurvival(push = true): void {
   mode = "survival";
   survivalScore = 0;
   const level = generateSurvival(survivalScore);
-  gameLabel.textContent = `Survival: 0 solved`;
-  startGame(level);
+  gameLabel.textContent = `Time Trial: 0 solved`;
+  startGame(level, push);
   startSurvivalTimer();
 }
 
-function startGame(level: import("./types").Level): void {
+function startGame(level: import("./types").Level, push = true): void {
   gameState = new GameState(level);
   renderer = new CanvasRenderer(canvas);
   hoveredCell = null;
-  showScreen(gameScreen);
+  showScreen(gameScreen, push);
   requestAnimationFrame(() => {
     renderer!.setup(gameState!.grid);
     renderLoop();
@@ -201,7 +329,7 @@ function startGame(level: import("./types").Level): void {
 function handleWin(): void {
   if (mode === "survival") {
     survivalScore++;
-    gameLabel.textContent = `Survival: ${survivalScore} solved`;
+    gameLabel.textContent = `Time Trial: ${survivalScore} solved`;
     if (survivalActive) {
       // Immediately start next puzzle
       const level = generateSurvival(survivalScore);
@@ -215,7 +343,30 @@ function handleWin(): void {
   stopTimer();
 
   if (mode === "daily") {
-    saveDailyCompletion(currentDailyIndex);
+    saveDailyCompletion(currentDailyIndex, elapsedMs);
+  }
+
+  // Configure win overlay buttons based on mode
+  const btnNext = $("btn-next") as HTMLElement;
+  const btnCopyTime = $("btn-copy-time") as HTMLElement;
+
+  if (mode === "random") {
+    // Practice: show Next Puzzle, hide Copy Time
+    btnNext.style.display = "";
+    btnNext.textContent = "Next Puzzle";
+    btnCopyTime.style.display = "none";
+  } else if (mode === "daily") {
+    const isLast = currentDailyIndex >= DAILY_CONFIGS.length - 1;
+    if (isLast) {
+      // Last daily: hide Next, show Copy as primary action
+      btnNext.style.display = "none";
+      btnCopyTime.style.display = "";
+    } else {
+      // More dailies: show both
+      btnNext.style.display = "";
+      btnNext.textContent = "Next Puzzle";
+      btnCopyTime.style.display = "";
+    }
   }
 
   winTimeEl.textContent = `Time: ${formatMs(elapsedMs)}`;
@@ -247,10 +398,12 @@ function performMove(cell: Cell): boolean {
   gameState.moveTo(cell);
 
   // Auto-teleport: if we landed on a teleport cell, jump to destination
-  if (!gameState.completed && gameState.currentCell) {
+  // But only once per drag to prevent teleport spam
+  if (!teleportedThisDrag && !gameState.completed && gameState.currentCell) {
     const dest = gameState.grid.getTeleportDest(gameState.currentCell);
     if (dest && gameState.canMoveTo(dest)) {
       gameState.moveTo(dest);
+      teleportedThisDrag = true;
     }
   }
 
@@ -272,6 +425,7 @@ function performUndo(): void {
       // Non-adjacent = teleport jump — undo both steps
       gameState.undo();
       gameState.undo();
+      teleportedThisDrag = false;
       return;
     }
   }
@@ -291,6 +445,7 @@ function getCanvasCell(e: MouseEvent | Touch): Cell | null {
 
 canvas.addEventListener("mousedown", (e) => {
   isDragging = true;
+  teleportedThisDrag = false;
   const cell = getCanvasCell(e);
   if (cell) handleCellClick(cell);
 });
@@ -302,6 +457,7 @@ canvas.addEventListener("mousemove", (e) => {
 
 window.addEventListener("mouseup", () => {
   isDragging = false;
+  teleportedThisDrag = false;
 });
 
 canvas.addEventListener("mouseleave", () => {
@@ -313,6 +469,7 @@ canvas.addEventListener(
   (e) => {
     e.preventDefault();
     isDragging = true;
+    teleportedThisDrag = false;
     const cell = getCanvasCell(e.touches[0]);
     if (cell) {
       hoveredCell = cell;
@@ -337,6 +494,7 @@ canvas.addEventListener(
 
 canvas.addEventListener("touchend", () => {
   isDragging = false;
+  teleportedThisDrag = false;
 });
 
 /** Click: start cell, multi-step undo, or single forward move. */
@@ -407,6 +565,20 @@ const keyDirMap: Record<string, Cell> = {
 };
 
 document.addEventListener("keydown", (e) => {
+  // Space key: trigger primary button on visible overlay
+  if (e.key === " ") {
+    e.preventDefault();
+    if (!winOverlay.classList.contains("hidden")) {
+      ($("btn-next") as HTMLButtonElement).click();
+      return;
+    }
+    if (!survivalOverlay.classList.contains("hidden")) {
+      ($("btn-survival-retry") as HTMLButtonElement).click();
+      return;
+    }
+    return;
+  }
+
   if (!gameState || !gameScreen.classList.contains("active")) return;
   if (winOverlay.classList.contains("hidden") === false) return;
   if (survivalOverlay.classList.contains("hidden") === false) return;
@@ -429,6 +601,9 @@ document.addEventListener("keydown", (e) => {
   // Direction
   const dir = keyDirMap[key];
   if (dir) {
+    // Reset teleport flag for keyboard moves
+    teleportedThisDrag = false;
+
     // Auto-start: if not started, place on start cell first
     if (!gameState.started) {
       performMove(gameState.level.start);
@@ -480,15 +655,18 @@ $("btn-daily").addEventListener("click", () => {
 $("btn-easy").addEventListener("click", () => startRandom("easy"));
 $("btn-tricky").addEventListener("click", () => startRandom("tricky"));
 $("btn-expert").addEventListener("click", () => startRandom("expert"));
-$("btn-survival").addEventListener("click", () => startSurvival());
+$("btn-timetrial").addEventListener("click", () => startSurvival());
 
-$("btn-back-menu").addEventListener("click", () => showScreen(menuScreen));
+$("btn-back-menu").addEventListener("click", () => {
+  showScreen(menuScreen);
+});
 $("btn-back").addEventListener("click", () => {
   stopTimer();
   stopSurvivalTimer();
   cancelAnimationFrame(animFrame);
   gameState = null;
-  showScreen(menuScreen);
+  // Go back in history rather than jumping to menu
+  history.back();
 });
 
 $("btn-undo").addEventListener("click", () => {
@@ -520,15 +698,20 @@ $("btn-win-menu").addEventListener("click", () => {
 });
 
 $("btn-copy-time").addEventListener("click", () => {
-  const text = `Pathfuzzle ${mode === "daily" ? "Daily #" + (currentDailyIndex + 1) : "Random " + RANDOM_LABELS[currentDifficulty]} — ${formatMs(elapsedMs)}`;
+  const text = buildScoresText();
   navigator.clipboard.writeText(text).catch(() => {});
   ($("btn-copy-time") as HTMLButtonElement).textContent = "Copied!";
   setTimeout(() => {
-    ($("btn-copy-time") as HTMLButtonElement).textContent = "Copy Time";
+    ($("btn-copy-time") as HTMLButtonElement).textContent = "Copy Scores";
   }, 1500);
 });
 
 // Survival overlay buttons
+$("btn-survival-retry").addEventListener("click", () => {
+  survivalOverlay.classList.add("hidden");
+  startSurvival();
+});
+
 $("btn-survival-menu").addEventListener("click", () => {
   survivalOverlay.classList.add("hidden");
   cancelAnimationFrame(animFrame);
@@ -537,10 +720,25 @@ $("btn-survival-menu").addEventListener("click", () => {
 });
 
 $("btn-copy-score").addEventListener("click", () => {
-  const text = `Pathfuzzle Survival — ${survivalScore} puzzle${survivalScore !== 1 ? "s" : ""} in 60s`;
+  const text = buildScoresText();
   navigator.clipboard.writeText(text).catch(() => {});
   ($("btn-copy-score") as HTMLButtonElement).textContent = "Copied!";
   setTimeout(() => {
     ($("btn-copy-score") as HTMLButtonElement).textContent = "Copy Score";
   }, 1500);
 });
+
+$("btn-menu-copy").addEventListener("click", () => {
+  const text = buildScoresText();
+  navigator.clipboard.writeText(text).catch(() => {});
+  ($("btn-menu-copy") as HTMLButtonElement).textContent = "📋 Copied!";
+  setTimeout(() => {
+    ($("btn-menu-copy") as HTMLButtonElement).textContent =
+      "📋 Copy Daily Scores";
+  }, 1500);
+});
+
+// ─── Init: route from URL on load ─────────────────────────────────
+
+updateMenuCopyButton();
+navigateByHash(location.hash);

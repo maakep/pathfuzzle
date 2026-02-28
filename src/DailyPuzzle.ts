@@ -167,9 +167,17 @@ export function generateDaily(levelIndex: number): Level {
   return LevelGenerator.generate(config, rng);
 }
 
-export function generateRandom(difficulty: RandomDifficulty): Level {
+export function makeRandomSeed(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export function generateRandom(
+  difficulty: RandomDifficulty,
+  seed?: string,
+): Level {
   const config = RANDOM_CONFIGS[difficulty];
-  const rng = SeededRandom.fromString(`rand-${Date.now()}-${Math.random()}`);
+  const s = seed ?? makeRandomSeed();
+  const rng = SeededRandom.fromString(`rand-${difficulty}-${s}`);
   return LevelGenerator.generate(config, rng);
 }
 

@@ -12,26 +12,38 @@
   <body>
     <!-- ── Menu ── -->
     <div id="menu-screen" class="screen active">
-      <h1 class="title">Pathfuzzle</h1>
-      <p class="subtitle">Trace a path through every tile</p>
+      <div class="menu-hero">
+        <h1 class="title">Pathfuzzle</h1>
+        <p class="subtitle">Trace a path through every tile</p>
+      </div>
+
+      <div class="menu-main-action">
+        <button id="btn-timetrial" class="btn btn-hero">
+          <span class="btn-hero-icon">⏱</span>
+          <span class="btn-hero-label">Daily Time Trial</span>
+          <span class="btn-hero-sub">How many can you solve in 1 minute?</span>
+        </button>
+      </div>
+
+      <div class="menu-divider"></div>
 
       <div class="menu-section">
-        <button id="btn-daily" class="btn btn-primary">Daily Puzzle</button>
+        <button id="btn-daily" class="btn btn-secondary">Daily Puzzles</button>
+      </div>
+
+      <div id="menu-copy-scores" class="menu-section" style="display: none">
+        <button id="btn-menu-copy" class="btn btn-ghost">
+          📋 Copy Daily Scores
+        </button>
       </div>
 
       <div class="menu-section">
-        <p class="section-label">Random</p>
+        <p class="section-label">Practice</p>
         <div class="btn-row">
           <button id="btn-easy" class="btn btn-random">Easy</button>
           <button id="btn-tricky" class="btn btn-random">Tricky</button>
           <button id="btn-expert" class="btn btn-random">Expert</button>
         </div>
-      </div>
-
-      <div class="menu-section">
-        <button id="btn-survival" class="btn btn-survival">
-          ⏱ Survival (1 min)
-        </button>
       </div>
     </div>
 
@@ -62,21 +74,34 @@
     <!-- ── Win overlay ── -->
     <div id="win-overlay" class="overlay hidden">
       <div class="overlay-card">
-        <h2 class="win-title">🎉 Solved!</h2>
-        <p id="win-time" class="win-detail"></p>
-        <button id="btn-copy-time" class="btn btn-sm">Copy Time</button>
-        <button id="btn-next" class="btn btn-primary">Next Level</button>
-        <button id="btn-win-menu" class="btn btn-link">Menu</button>
+        <div class="overlay-emoji">🎉</div>
+        <h2 class="overlay-title">Solved!</h2>
+        <p id="win-time" class="overlay-detail"></p>
+        <div class="overlay-actions">
+          <button id="btn-next" class="btn btn-primary">Next Puzzle</button>
+        </div>
+        <div class="overlay-secondary">
+          <button id="btn-copy-time" class="btn btn-ghost">Copy Time</button>
+          <button id="btn-win-menu" class="btn btn-ghost">Menu</button>
+        </div>
       </div>
     </div>
 
     <!-- ── Survival game over overlay ── -->
     <div id="survival-over" class="overlay hidden">
       <div class="overlay-card">
-        <h2 class="win-title">⏱ Time's Up!</h2>
-        <p id="survival-score-text" class="win-detail"></p>
-        <button id="btn-copy-score" class="btn btn-sm">Copy Score</button>
-        <button id="btn-survival-menu" class="btn btn-primary">Menu</button>
+        <div class="overlay-emoji">⏱</div>
+        <h2 class="overlay-title">Time's Up!</h2>
+        <p id="survival-score-text" class="overlay-detail"></p>
+        <div class="overlay-actions">
+          <button id="btn-survival-retry" class="btn btn-primary">
+            Play Again
+          </button>
+        </div>
+        <div class="overlay-secondary">
+          <button id="btn-copy-score" class="btn btn-ghost">Copy Score</button>
+          <button id="btn-survival-menu" class="btn btn-ghost">Menu</button>
+        </div>
       </div>
     </div>
 
